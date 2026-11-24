@@ -1,0 +1,5 @@
+.globe {
+  position: absolute;
+  inset: -6%;
+  touch-action: pan-y;
+}

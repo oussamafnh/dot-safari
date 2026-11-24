@@ -1,0 +1,240 @@
+.modal {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  background: rgba(0, 0, 0, 0.78);
+  backdrop-filter: blur(8px);
+}
+
+.modal__card {
+  position: relative;
+  display: flex;
+  width: calc(100vw - 2 * var(--gutter));
+  height: min(80vh, 780px);
+  overflow: hidden;
+  border: 2px solid var(--accent-2);
+  border-radius: 24px;
+  background: var(--bg);
+}
+
+.media {
+  position: relative;
+  flex: 0 0 46%;
+  min-width: 0;
+  overflow: hidden;
+  background: #0b0b0b;
+}
+
+.media__img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  user-select: none;
+}
+
+.media__shade {
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 34%;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.7), rgba(0, 0, 0, 0));
+  pointer-events: none;
+}
+
+.media__meta {
+  position: absolute;
+  left: 24px;
+  bottom: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  pointer-events: none;
+}
+
+.media__count {
+  font-family: var(--font-title);
+  font-size: 2rem;
+  line-height: 1;
+}
+
+.media__count em {
+  font-style: normal;
+  font-size: 1rem;
+  color: var(--muted);
+}
+
+.media__source {
+  align-self: flex-start;
+  pointer-events: auto;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: rgba(255, 249, 237, 0.35);
+  transition: color 0.25s, text-decoration-color 0.25s;
+  font-family: var(--font-text);
+  font-size: 0.74rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  color: rgba(255, 249, 237, 0.75);
+}
+
+.media__source:hover {
+  color: var(--accent-2);
+  text-decoration-color: var(--accent-2);
+}
+
+.media__arrows {
+  position: absolute;
+  right: 14px;
+  bottom: 14px;
+  display: flex;
+  gap: 2px;
+}
+
+.media__arrows button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  cursor: pointer;
+  filter: drop-shadow(0 1px 6px rgba(0, 0, 0, 0.8));
+  transition: color 0.25s, transform 0.25s;
+}
+
+.media__arrows button:hover {
+  color: var(--accent-2);
+}
+
+.media__arrows button:first-child:hover {
+  transform: translateX(-3px);
+}
+
+.media__arrows button:last-child:hover {
+  transform: translateX(3px);
+}
+
+.media--empty {
+  display: grid;
+  place-items: center;
+  background-image: radial-gradient(circle, rgba(255, 249, 237, 0.28) 1.4px, transparent 1.6px);
+  background-size: 18px 18px;
+}
+
+.media--empty span {
+  font-family: var(--font-title);
+  font-size: min(30vw, 20rem);
+  font-weight: 700;
+  line-height: 1;
+  color: var(--accent-2);
+  text-shadow: 0 0 40px var(--bg), 0 0 8px var(--bg);
+}
+
+.modal__info {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  padding: 44px 72px 36px 44px;
+}
+
+.modal__close {
+  position: absolute;
+  top: 18px;
+  right: 20px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  cursor: pointer;
+  transition: color 0.25s, rotate 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.modal__close:hover {
+  color: var(--accent-2);
+  rotate: 90deg;
+}
+
+.modal__kind {
+  margin-bottom: 12px;
+  font-family: var(--font-text);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--accent-2);
+}
+
+.modal__title {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin: 0;
+  font-family: var(--font-title);
+  font-size: 64px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  text-transform: uppercase;
+}
+
+.modal__dot {
+  flex: none;
+  width: 0.2em;
+  height: 0.2em;
+  border-radius: 50%;
+  background: var(--accent-2);
+}
+
+.modal__country {
+  color: var(--accent-2);
+}
+
+.modal__description {
+  flex: 1;
+  min-height: 0;
+  margin-top: 28px;
+  padding-right: 10px;
+  overflow-y: auto;
+  font-family: var(--font-text);
+  font-size: 0.95rem;
+  line-height: 1.7;
+  scrollbar-width: thin;
+  scrollbar-color: var(--accent-2) var(--bg);
+}
+
+.modal__description p {
+  margin: 0 0 16px;
+  opacity: 0.88;
+}
+
+@media (max-width: 859px) {
+  .modal__card {
+    flex-direction: column;
+    height: 88vh;
+  }
+
+  .media {
+    flex: 0 0 42%;
+  }
+
+  .modal__info {
+    padding: 24px 22px 24px;
+  }
+
+  .modal__close {
+    top: 6px;
+    right: 6px;
+  }
+}

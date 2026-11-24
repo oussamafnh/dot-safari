@@ -1,0 +1,986 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Dot Safari Editor</title>
+    <style>
+      :root {
+        --bg: #000000;
+        --accent: #fff9ed;
+        --accent-2: #fd9813;
+        --muted: rgba(255, 249, 237, 0.6);
+        --border: rgba(255, 249, 237, 0.18);
+        --field: rgba(255, 249, 237, 0.06);
+        --font-title: 'Antonio', Impact, 'Arial Narrow', sans-serif;
+        --font-text: 'Manrope Variable', system-ui, sans-serif;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+        background: var(--bg);
+        color: var(--accent);
+        font-family: var(--font-text);
+        font-size: 14px;
+        overflow: hidden;
+      }
+
+      #app {
+        display: grid;
+        grid-template-columns: 1fr 430px;
+        height: 100%;
+      }
+
+      #stage {
+        position: relative;
+        min-width: 0;
+        cursor: grab;
+        touch-action: none;
+      }
+
+      #stage:active {
+        cursor: grabbing;
+      }
+
+      #stage.pointer {
+        cursor: pointer;
+      }
+
+      #stage canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+
+      #loading {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        font-family: var(--font-title);
+        font-size: 1.6rem;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--muted);
+        pointer-events: none;
+      }
+
+      #legend {
+        position: absolute;
+        left: 20px;
+        bottom: 18px;
+        display: flex;
+        gap: 18px;
+        color: var(--muted);
+        font-size: 12px;
+        pointer-events: none;
+      }
+
+      #legend i {
+        display: inline-block;
+        width: 9px;
+        height: 9px;
+        margin-right: 7px;
+        border-radius: 50%;
+        background: var(--accent);
+      }
+
+      #legend i.saved {
+        background: var(--accent-2);
+      }
+
+      aside {
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+        border-left: 1px solid var(--border);
+        background: var(--bg);
+      }
+
+      .head {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        padding: 20px 24px 16px;
+        border-bottom: 1px solid var(--border);
+      }
+
+      .head h1 {
+        margin: 0;
+        font-family: var(--font-title);
+        font-size: 2rem;
+        font-weight: 700;
+        letter-spacing: 0.02em;
+        text-transform: uppercase;
+        line-height: 1;
+      }
+
+      .head h1 span {
+        color: var(--accent-2);
+      }
+
+      #count {
+        color: var(--muted);
+        font-size: 12px;
+      }
+
+      .scroll {
+        flex: 1;
+        min-height: 0;
+        overflow-y: auto;
+        padding: 20px 24px 28px;
+        scrollbar-width: thin;
+        scrollbar-color: var(--accent-2) var(--bg);
+      }
+
+      .hint {
+        margin: 0 0 18px;
+        color: var(--muted);
+        line-height: 1.55;
+      }
+
+      label,
+      .label {
+        display: block;
+        margin: 18px 0 7px;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+
+      label:first-child {
+        margin-top: 0;
+      }
+
+      input,
+      select,
+      textarea {
+        width: 100%;
+        padding: 11px 13px;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        background: var(--field);
+        color: var(--accent);
+        font: inherit;
+        outline: none;
+        transition: border-color 0.2s;
+      }
+
+      input:focus,
+      select:focus,
+      textarea:focus {
+        border-color: var(--accent-2);
+      }
+
+      select option {
+        background: #111;
+      }
+
+      textarea {
+        min-height: 110px;
+        resize: vertical;
+        line-height: 1.5;
+      }
+
+      .row {
+        display: flex;
+        gap: 8px;
+        margin-bottom: 8px;
+      }
+
+      .row.cols > * {
+        flex: 1;
+      }
+
+      .stack {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        min-width: 0;
+      }
+
+      .thumb {
+        flex: none;
+        width: 44px;
+        height: 84px;
+        border-radius: 8px;
+        border: 1px solid var(--border);
+        background: var(--field) center / cover no-repeat;
+      }
+
+      button {
+        padding: 10px 16px;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        background: transparent;
+        color: var(--accent);
+        font: inherit;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background 0.2s, color 0.2s, border-color 0.2s;
+      }
+
+      button:hover {
+        border-color: var(--accent-2);
+        color: var(--accent-2);
+      }
+
+      button.icon {
+        flex: none;
+        width: 40px;
+        padding: 0;
+        font-size: 18px;
+        line-height: 1;
+      }
+
+      button.primary {
+        background: var(--accent-2);
+        border-color: var(--accent-2);
+        color: var(--bg);
+      }
+
+      button.primary:hover {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: var(--bg);
+      }
+
+      button.danger:hover {
+        border-color: #ff5a4d;
+        color: #ff5a4d;
+      }
+
+      .tools {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+
+      .tools input[type='file'] {
+        display: none;
+      }
+
+      .chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-bottom: 8px;
+      }
+
+      .chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 5px 6px 5px 11px;
+        border: 1px solid var(--border);
+        border-radius: 99px;
+        font-size: 12px;
+      }
+
+      .chip button {
+        width: 18px;
+        height: 18px;
+        padding: 0;
+        border: 0;
+        border-radius: 50%;
+        font-size: 13px;
+        line-height: 1;
+        color: var(--muted);
+      }
+
+      .coords {
+        margin: 6px 0 0;
+        color: var(--muted);
+        font-size: 12px;
+      }
+
+      .actions {
+        position: sticky;
+        bottom: 0;
+        display: flex;
+        gap: 8px;
+        padding: 14px 24px;
+        border-top: 1px solid var(--border);
+        background: var(--bg);
+      }
+
+      .actions .primary {
+        flex: 1;
+      }
+
+      #places {
+        margin: 14px 0 0;
+        padding: 0;
+        list-style: none;
+      }
+
+      #places li {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 12px 14px;
+        margin-bottom: 6px;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        cursor: pointer;
+        transition: border-color 0.2s;
+      }
+
+      #places li:hover {
+        border-color: var(--accent-2);
+      }
+
+      #places strong {
+        display: block;
+        font-weight: 600;
+      }
+
+      #places small {
+        color: var(--muted);
+      }
+
+      #places em {
+        font-style: normal;
+        font-size: 11px;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--accent-2);
+      }
+
+      #toast {
+        position: fixed;
+        left: 50%;
+        bottom: 24px;
+        padding: 12px 18px;
+        border-radius: 10px;
+        background: var(--accent);
+        color: var(--bg);
+        font-weight: 600;
+        transform: translate(-50%, 20px);
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.25s, transform 0.25s;
+      }
+
+      #toast.show {
+        opacity: 1;
+        transform: translate(-50%, 0);
+      }
+
+      #toast.error {
+        background: #ff5a4d;
+      }
+
+      [hidden] {
+        display: none !important;
+      }
+
+      @media (max-width: 900px) {
+        #app {
+          grid-template-columns: 1fr;
+          grid-template-rows: 45% 55%;
+        }
+
+        aside {
+          border-left: 0;
+          border-top: 1px solid var(--border);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="app">
+      <div id="stage">
+        <div id="loading">Loading dots</div>
+        <div id="legend">
+          <span><i></i>Empty dot</span>
+          <span><i class="saved"></i>Saved place</span>
+        </div>
+      </div>
+
+      <aside>
+        <div class="head">
+          <h1>Dot Safari <span>Editor</span></h1>
+          <span id="count"></span>
+        </div>
+
+        <div id="list-view" class="scroll">
+          <p class="hint">Click any dot on the globe to add a city, town, place or monument. Click an orange dot to edit it.</p>
+          <input id="search" type="search" placeholder="Search saved places" />
+          <ul id="places"></ul>
+        </div>
+
+        <form id="form" hidden style="display: contents">
+          <div class="scroll">
+            <p class="coords" id="coords"></p>
+
+            <label for="f-name">Name</label>
+            <input id="f-name" type="text" placeholder="Marrakech" autocomplete="off" />
+
+            <div class="row cols">
+              <div>
+                <label for="f-kind">Type</label>
+                <select id="f-kind">
+                  <option value="city">City</option>
+                  <option value="town">Town</option>
+                  <option value="place">Place</option>
+                  <option value="monument">Monument</option>
+                </select>
+              </div>
+              <div>
+                <label for="f-country">Country</label>
+                <input id="f-country" type="text" placeholder="Morocco" autocomplete="off" />
+              </div>
+            </div>
+
+            <span class="label">Images</span>
+            <div id="images"></div>
+            <div class="tools">
+              <button type="button" id="add-image">Add image URL</button>
+              <button type="button" id="upload-image">Upload files</button>
+              <input id="file-input" type="file" accept="image/*" multiple />
+            </div>
+
+            <span class="label">Links</span>
+            <div id="links"></div>
+            <div class="tools">
+              <button type="button" id="add-link">Add link</button>
+            </div>
+
+            <label for="f-description">Description</label>
+            <textarea id="f-description" placeholder="What makes this place worth a stop?"></textarea>
+
+            <label for="f-tags">Tags</label>
+            <div class="chips" id="chips"></div>
+            <input id="f-tags" type="text" placeholder="Type a tag and press Enter" autocomplete="off" />
+          </div>
+
+          <div class="actions">
+            <button type="submit" class="primary">Save</button>
+            <button type="button" id="delete" class="danger">Delete</button>
+            <button type="button" id="close">Close</button>
+          </div>
+        </form>
+      </aside>
+    </div>
+
+    <div id="toast"></div>
+
+    <script type="module">
+      import * as THREE from 'three';
+      import { buildDots } from '/src/components/Globe/dots.ts';
+      import '@fontsource/antonio/400.css';
+      import '@fontsource/antonio/700.css';
+      import '@fontsource-variable/manrope';
+
+      const $ = (id) => document.getElementById(id);
+      const stage = $('stage');
+
+      const el = (tag, props = {}, ...children) => {
+        const node = document.createElement(tag);
+        Object.entries(props).forEach(([k, v]) => {
+          if (k === 'class') node.className = v;
+          else if (k === 'style') node.style.cssText = v;
+          else if (k.startsWith('on')) node.addEventListener(k.slice(2), v);
+          else node[k] = v;
+        });
+        children.flat().forEach((c) => node.append(c));
+        return node;
+      };
+
+      let toastTimer = 0;
+      const toast = (text, error = false) => {
+        const t = $('toast');
+        t.textContent = text;
+        t.className = 'show' + (error ? ' error' : '');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => (t.className = ''), 3200);
+      };
+
+      let places = [];
+      let dots = new Float32Array(0);
+      let selected = -1;
+      let draft = null;
+      const dotPlace = new Map();
+
+      const toLatLon = (i) => {
+        const x = dots[i * 3];
+        const y = dots[i * 3 + 1];
+        const z = dots[i * 3 + 2];
+        return {
+          lat: +((Math.asin(y) * 180) / Math.PI).toFixed(4),
+          lon: +((Math.atan2(x, z) * 180) / Math.PI).toFixed(4),
+        };
+      };
+
+      const nearestDot = (lat, lon) => {
+        const la = (lat * Math.PI) / 180;
+        const lo = (lon * Math.PI) / 180;
+        const tx = Math.cos(la) * Math.sin(lo);
+        const ty = Math.sin(la);
+        const tz = Math.cos(la) * Math.cos(lo);
+        let best = -1;
+        let bestDot = -2;
+        for (let i = 0; i < dots.length / 3; i++) {
+          const d = dots[i * 3] * tx + dots[i * 3 + 1] * ty + dots[i * 3 + 2] * tz;
+          if (d > bestDot) {
+            bestDot = d;
+            best = i;
+          }
+        }
+        return best;
+      };
+
+      const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+      stage.prepend(renderer.domElement);
+
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 30);
+      let camZ = 3.6;
+      camera.position.z = camZ;
+
+      const tilt = new THREE.Group();
+      const spin = new THREE.Group();
+      tilt.rotation.x = 0.28;
+      spin.rotation.y = -0.2;
+      tilt.add(spin);
+      scene.add(tilt);
+
+      const css = getComputedStyle(document.documentElement);
+      const bg = new THREE.Color(css.getPropertyValue('--bg').trim());
+      const accent = new THREE.Color(css.getPropertyValue('--accent').trim());
+      const accent2 = new THREE.Color(css.getPropertyValue('--accent-2').trim());
+      const dotColor = accent.clone().lerp(bg, 0.45);
+
+      spin.add(new THREE.Mesh(new THREE.SphereGeometry(0.992, 64, 64), new THREE.MeshBasicMaterial({ color: bg })));
+
+      const circle = (() => {
+        const c = document.createElement('canvas');
+        c.width = c.height = 64;
+        const ctx = c.getContext('2d');
+        ctx.beginPath();
+        ctx.arc(32, 32, 30, 0, Math.PI * 2);
+        ctx.fillStyle = '#fff';
+        ctx.fill();
+        return new THREE.CanvasTexture(c);
+      })();
+
+      const pointsMaterial = (size, color) =>
+        new THREE.PointsMaterial({ size, map: circle, color, alphaTest: 0.5, transparent: true });
+
+      let base = null;
+      const savedPoints = new THREE.Points(new THREE.BufferGeometry(), pointsMaterial(0.034, accent2));
+      const selectedPoints = new THREE.Points(new THREE.BufferGeometry(), pointsMaterial(0.056, accent));
+      savedPoints.scale.setScalar(1.004);
+      selectedPoints.scale.setScalar(1.006);
+      spin.add(savedPoints, selectedPoints);
+
+      const setPoints = (points, indices) => {
+        const arr = new Float32Array(indices.length * 3);
+        indices.forEach((d, n) => arr.set(dots.subarray(d * 3, d * 3 + 3), n * 3));
+        points.geometry.dispose();
+        points.geometry = new THREE.BufferGeometry();
+        points.geometry.setAttribute('position', new THREE.BufferAttribute(arr, 3));
+      };
+
+      const refreshMarkers = () => {
+        setPoints(savedPoints, [...dotPlace.keys()]);
+        setPoints(selectedPoints, selected >= 0 ? [selected] : []);
+      };
+
+      const resize = () => {
+        const w = stage.clientWidth;
+        const h = stage.clientHeight;
+        renderer.setSize(w, h);
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+      };
+      new ResizeObserver(resize).observe(stage);
+      resize();
+
+      const raycaster = new THREE.Raycaster();
+      raycaster.params.Points.threshold = 0.011;
+
+      const pick = (cx, cy) => {
+        if (!base) return -1;
+        const r = renderer.domElement.getBoundingClientRect();
+        const ndc = new THREE.Vector2(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1);
+        raycaster.setFromCamera(ndc, camera);
+        const hits = raycaster.intersectObject(base).filter((h) => h.point.dot(camera.position) > 1.08);
+        if (!hits.length) return -1;
+        hits.sort((a, b) => a.distanceToRay - b.distanceToRay);
+        return hits[0].index;
+      };
+
+      const target = { x: null, y: null };
+      const flyTo = (lat, lon) => {
+        target.x = Math.max(-1.1, Math.min(1.1, (lat * Math.PI) / 180));
+        target.y = (-lon * Math.PI) / 180;
+      };
+
+      let dragging = false;
+      let moved = 0;
+      let lastX = 0;
+      let lastY = 0;
+      let startX = 0;
+      let startY = 0;
+      let velocity = 0;
+
+      stage.addEventListener('pointerdown', (e) => {
+        dragging = true;
+        moved = 0;
+        lastX = startX = e.clientX;
+        lastY = startY = e.clientY;
+        velocity = 0;
+        target.x = target.y = null;
+        stage.setPointerCapture(e.pointerId);
+      });
+
+      stage.addEventListener('pointermove', (e) => {
+        if (dragging) {
+          const dx = e.clientX - lastX;
+          const dy = e.clientY - lastY;
+          lastX = e.clientX;
+          lastY = e.clientY;
+          moved += Math.abs(dx) + Math.abs(dy);
+          const k = camZ / 3.6;
+          velocity = dx * 0.0042 * k;
+          spin.rotation.y += velocity;
+          tilt.rotation.x = Math.max(-1.1, Math.min(1.1, tilt.rotation.x + dy * 0.003 * k));
+        } else {
+          stage.classList.toggle('pointer', pick(e.clientX, e.clientY) >= 0);
+        }
+      });
+
+      stage.addEventListener('pointerup', (e) => {
+        dragging = false;
+        if (Math.hypot(e.clientX - startX, e.clientY - startY) < 5) {
+          const i = pick(e.clientX, e.clientY);
+          if (i >= 0) selectDot(i);
+        }
+      });
+
+      stage.addEventListener(
+        'wheel',
+        (e) => {
+          e.preventDefault();
+          camZ = Math.max(2.2, Math.min(6, camZ + e.deltaY * 0.003));
+          camera.position.z = camZ;
+        },
+        { passive: false },
+      );
+
+      const shortest = (a, b) => ((b - a + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+
+      const loop = () => {
+        requestAnimationFrame(loop);
+        if (target.y !== null) {
+          spin.rotation.y += shortest(spin.rotation.y, target.y) * 0.08;
+          tilt.rotation.x += (target.x - tilt.rotation.x) * 0.08;
+          if (Math.abs(shortest(spin.rotation.y, target.y)) < 0.002 && Math.abs(target.x - tilt.rotation.x) < 0.002) {
+            target.x = target.y = null;
+          }
+        } else if (!dragging) {
+          velocity *= 0.95;
+          spin.rotation.y += velocity;
+        }
+        renderer.render(scene, camera);
+      };
+      loop();
+
+      const renderList = () => {
+        const q = $('search').value.trim().toLowerCase();
+        const list = $('places');
+        list.replaceChildren();
+        $('count').textContent = `${places.length} saved`;
+        places
+          .filter((p) => !q || `${p.name} ${p.country} ${p.tags.join(' ')}`.toLowerCase().includes(q))
+          .forEach((p) => {
+            list.append(
+              el(
+                'li',
+                {
+                  onclick: () => {
+                    selectDot(nearestDot(p.lat, p.lon));
+                    flyTo(p.lat, p.lon);
+                  },
+                },
+                el('div', {}, el('strong', { textContent: p.name }), el('small', { textContent: p.country })),
+                el('em', { textContent: p.kind }),
+              ),
+            );
+          });
+      };
+
+      const cssUrl = (u) => (u ? `url("${u.replace(/"/g, '%22')}")` : '');
+
+      const renderImages = () => {
+        const box = $('images');
+        box.replaceChildren();
+        draft.images.forEach((img, i) => {
+          const thumb = el('div', { class: 'thumb' });
+          thumb.style.backgroundImage = cssUrl(img.url);
+          const url = el('input', { type: 'text', value: img.url, placeholder: 'Image URL (https://… or /places/photo.jpg)' });
+          const source = el('input', { type: 'text', value: img.source, placeholder: 'Source, e.g. Unsplash, Wikimedia, photographer name' });
+          url.addEventListener('input', () => {
+            img.url = url.value;
+            thumb.style.backgroundImage = cssUrl(url.value);
+          });
+          source.addEventListener('input', () => (img.source = source.value));
+          box.append(
+            el(
+              'div',
+              { class: 'row' },
+              thumb,
+              el('div', { class: 'stack' }, url, source),
+              el('button', {
+                type: 'button',
+                class: 'icon',
+                textContent: '×',
+                onclick: () => {
+                  draft.images.splice(i, 1);
+                  renderImages();
+                },
+              }),
+            ),
+          );
+        });
+      };
+
+      const renderLinks = () => {
+        const box = $('links');
+        box.replaceChildren();
+        draft.links.forEach((link, i) => {
+          const label = el('input', { type: 'text', value: link.label, placeholder: 'Label' });
+          const url = el('input', { type: 'text', value: link.url, placeholder: 'https://…' });
+          label.addEventListener('input', () => (draft.links[i].label = label.value));
+          url.addEventListener('input', () => (draft.links[i].url = url.value));
+          box.append(
+            el(
+              'div',
+              { class: 'row' },
+              el('div', { style: 'flex:0 0 32%' }, label),
+              url,
+              el('button', {
+                type: 'button',
+                class: 'icon',
+                textContent: '×',
+                onclick: () => {
+                  draft.links.splice(i, 1);
+                  renderLinks();
+                },
+              }),
+            ),
+          );
+        });
+      };
+
+      const renderChips = () => {
+        const box = $('chips');
+        box.replaceChildren();
+        draft.tags.forEach((tag, i) => {
+          box.append(
+            el(
+              'span',
+              { class: 'chip' },
+              tag,
+              el('button', {
+                type: 'button',
+                textContent: '×',
+                onclick: () => {
+                  draft.tags.splice(i, 1);
+                  renderChips();
+                },
+              }),
+            ),
+          );
+        });
+      };
+
+      const addTag = () => {
+        const input = $('f-tags');
+        input.value
+          .split(',')
+          .map((t) => t.trim().toLowerCase())
+          .filter((t) => t && !draft.tags.includes(t))
+          .forEach((t) => draft.tags.push(t));
+        input.value = '';
+        renderChips();
+      };
+
+      const showForm = (on) => {
+        $('form').hidden = !on;
+        $('list-view').hidden = on;
+      };
+
+      function selectDot(i) {
+        selected = i;
+        const existing = dotPlace.get(i);
+        const { lat, lon } = toLatLon(i);
+        draft = existing
+          ? JSON.parse(JSON.stringify(existing))
+          : { id: '', name: '', kind: 'city', country: '', lat, lon, images: [], links: [], description: '', tags: [] };
+        draft.images = draft.images.map((im) => (typeof im === 'string' ? { url: im, source: '' } : { url: im.url || '', source: im.source || '' }));
+        $('f-name').value = draft.name;
+        $('f-kind').value = draft.kind;
+        $('f-country').value = draft.country;
+        $('f-description').value = draft.description;
+        $('f-tags').value = '';
+        $('coords').textContent = `Dot at ${lat}, ${lon}${existing ? ' (saved)' : ' (new)'}`;
+        $('delete').hidden = !existing;
+        renderImages();
+        renderLinks();
+        renderChips();
+        showForm(true);
+        refreshMarkers();
+        $('f-name').focus();
+      }
+
+      const closeForm = () => {
+        selected = -1;
+        draft = null;
+        showForm(false);
+        refreshMarkers();
+        renderList();
+      };
+
+      const commit = async (change) => {
+        let latest = places;
+        try {
+          const res = await fetch('/__places');
+          if (res.ok) latest = await res.json();
+        } catch {
+          latest = places;
+        }
+        const next = change(latest);
+        try {
+          const res = await fetch('/__places', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(next, null, 2),
+          });
+          if (!res.ok) throw new Error(String(res.status));
+          places = next;
+          rebuildMap();
+          return true;
+        } catch {
+          places = next;
+          rebuildMap();
+          const url = URL.createObjectURL(new Blob([JSON.stringify(next, null, 2)], { type: 'application/json' }));
+          const a = el('a', { href: url, download: 'places.json' });
+          a.click();
+          URL.revokeObjectURL(url);
+          toast('Dev server not reachable. Downloaded places.json instead, put it in src/data', true);
+          return false;
+        }
+      };
+
+      const rebuildMap = () => {
+        dotPlace.clear();
+        places.forEach((p) => dotPlace.set(nearestDot(p.lat, p.lon), p));
+      };
+
+      $('form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        draft.name = $('f-name').value.trim();
+        draft.kind = $('f-kind').value;
+        draft.country = $('f-country').value.trim();
+        draft.description = $('f-description').value.trim();
+        if ($('f-tags').value.trim()) addTag();
+        if (!draft.name || !draft.country) {
+          toast('Name and country are required', true);
+          return;
+        }
+        const place = {
+          ...draft,
+          id: draft.id || crypto.randomUUID().slice(0, 8),
+          images: draft.images
+            .filter((im) => im.url.trim())
+            .map((im) => (im.source.trim() ? { url: im.url.trim(), source: im.source.trim() } : { url: im.url.trim() })),
+          links: draft.links.filter((l) => l.url.trim()).map((l) => ({ label: l.label.trim() || l.url.trim(), url: l.url.trim() })),
+        };
+        const ok = await commit((list) => {
+          const at = list.findIndex((p) => p.id === place.id);
+          return at >= 0 ? list.map((p, i) => (i === at ? place : p)) : [...list, place];
+        });
+        if (ok) toast(`Saved ${place.name} to src/data/places.json`);
+        closeForm();
+      });
+
+      $('delete').addEventListener('click', async () => {
+        if (!draft.id || !confirm(`Delete ${draft.name}?`)) return;
+        const id = draft.id;
+        if (await commit((list) => list.filter((p) => p.id !== id))) toast('Deleted');
+        closeForm();
+      });
+
+      $('close').addEventListener('click', closeForm);
+      $('search').addEventListener('input', renderList);
+      $('add-image').addEventListener('click', () => {
+        draft.images.push({ url: '', source: '' });
+        renderImages();
+      });
+      $('add-link').addEventListener('click', () => {
+        draft.links.push({ label: '', url: '' });
+        renderLinks();
+      });
+      $('upload-image').addEventListener('click', () => $('file-input').click());
+      $('file-input').addEventListener('change', async (e) => {
+        for (const file of e.target.files) {
+          try {
+            const res = await fetch(`/__upload?name=${encodeURIComponent(file.name)}`, { method: 'POST', body: file });
+            const json = await res.json();
+            if (!res.ok) throw new Error(json.error);
+            draft.images.push({ url: json.path, source: '' });
+          } catch {
+            toast(`Upload failed for ${file.name}`, true);
+          }
+        }
+        e.target.value = '';
+        renderImages();
+      });
+      $('f-tags').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ',') {
+          e.preventDefault();
+          addTag();
+        }
+      });
+
+      (async () => {
+        try {
+          const res = await fetch('/__places');
+          places = res.ok ? await res.json() : [];
+        } catch {
+          places = [];
+        }
+        dots = await buildDots();
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.BufferAttribute(dots, 3));
+        const colors = new Float32Array(dots.length);
+        for (let i = 0; i < dots.length / 3; i++) colors.set([dotColor.r, dotColor.g, dotColor.b], i * 3);
+        geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+        base = new THREE.Points(
+          geo,
+          new THREE.PointsMaterial({ size: 0.02, map: circle, vertexColors: true, alphaTest: 0.5, transparent: true }),
+        );
+        base.scale.setScalar(1.002);
+        spin.add(base);
+        rebuildMap();
+        refreshMarkers();
+        renderList();
+        $('loading').remove();
+      })();
+    </script>
+  </body>
+</html>
