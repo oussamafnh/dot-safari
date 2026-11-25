@@ -134,7 +134,7 @@ export default function Globe({ autoRotate, space, dotOpacity, focus, onSelect, 
         transparent: true,
         blending: AdditiveBlending,
         depthWrite: false,
-        uniforms: { uColor: { value: accent.clone() }, uTime: { value: 0 } },
+        uniforms: { uColor: { value: accent.clone() }, uTime: { value: 0 }, uStrength: { value: 1 } },
         vertexShader: `
           varying vec3 vN;
           varying vec3 vP;
@@ -147,6 +147,7 @@ export default function Globe({ autoRotate, space, dotOpacity, focus, onSelect, 
         fragmentShader: `
           uniform vec3 uColor;
           uniform float uTime;
+          uniform float uStrength;
           varying vec3 vN;
           varying vec3 vP;
           void main() {
@@ -163,7 +164,7 @@ export default function Globe({ autoRotate, space, dotOpacity, focus, onSelect, 
             float s2 = pow(max(dot(reflect(-l2, n), v), 0.0), 120.0) * lip;
             vec3 col = uColor * (rim * 0.26 + edge * 0.16 + s1 * 0.5 + s2 * 0.2);
             
-            gl_FragColor = vec4(col, 1.0);
+            gl_FragColor = vec4(col * uStrength, 1.0);
           }`,
       }),
     );
@@ -382,6 +383,10 @@ export default function Globe({ autoRotate, space, dotOpacity, focus, onSelect, 
       }
       const glassMat = glass.material as ShaderMaterial;
       glassMat.uniforms.uTime.value = now * 0.001;
+      const strength = glassMat.uniforms.uStrength.value as number;
+      const nextStrength = strength + ((spaceRef.current ? 1 : 0) - strength) * Math.min(1, 0.06 * dt);
+      glassMat.uniforms.uStrength.value = nextStrength;
+      glass.visible = nextStrength > 0.01;
       (glassMat.uniforms.uColor.value as Color).lerp(spaceRef.current ? SPACE_GLASS : accent, Math.min(1, 0.06 * dt));
       if (intro > 0.0005) {
         spin.rotation.y += intro * dt;

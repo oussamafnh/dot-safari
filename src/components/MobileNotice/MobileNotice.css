@@ -1,0 +1,26 @@
+.mobile-block {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 28px;
+  padding: 0 8vw;
+  background: var(--bg);
+  text-align: center;
+}
+
+.mobile-block__logo .logo {
+  height: 44px;
+}
+
+.mobile-block p {
+  max-width: 320px;
+  margin: 0;
+  color: var(--muted);
+  font-family: var(--font-text);
+  font-size: 1rem;
+  line-height: 1.6;
+}

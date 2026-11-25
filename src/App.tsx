@@ -1,11 +1,14 @@
 import About from './components/About/About';
 import Hero from './components/Hero/Hero';
+import MobileNotice from './components/MobileNotice/MobileNotice';
 import Navbar from './components/Navbar/Navbar';
 import { useRoute } from './lib/router';
 import { useSeo } from './lib/seo';
+import { useMobile } from './lib/useMobile';
 
 export default function App() {
   const path = useRoute();
+  const mobile = useMobile();
   const onAbout = path.replace(/\/$/, '') === '/about';
 
   useSeo(
@@ -23,6 +26,8 @@ export default function App() {
           path: '/',
         },
   );
+
+  if (mobile) return <MobileNotice />;
 
   return (
     <>
