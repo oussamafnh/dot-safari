@@ -7,12 +7,12 @@
 .place-panel {
   position: absolute;
   top: 96px;
-  left: 54vw;
+  left: 50vw;
   bottom: 150px;
   z-index: 4;
   display: flex;
   align-items: center;
-  width: min(42vw, 760px);
+  width: 46vw;
   pointer-events: none;
 }
 

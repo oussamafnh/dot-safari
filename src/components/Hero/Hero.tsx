@@ -28,7 +28,7 @@ const appear = {
 };
 
 const PANEL_SHIFT = -23;
-const PANEL_SHARE = 0.46;
+const PANEL_SHARE = 0.368;
 const EXPLORE_MS = 10000;
 
 export default function Hero() {
