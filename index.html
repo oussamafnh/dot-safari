@@ -3,10 +3,100 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Dot Safari</title>
+
+    <title>Dot Safari | Explore the world one dot at a time</title>
+    <meta
+      name="description"
+      content="Spin a 3D globe made of dots and click any orange one to land in a city. Dot Safari is a geography explorer with hundreds of cities and more added all the time."
+    />
+    <meta
+      name="keywords"
+      content="Dot Safari, interactive globe, 3D globe, dotted globe, world cities, geography explorer, explore the world, world map"
+    />
+    <meta name="author" content="Oussama" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta name="theme-color" content="#000000" />
+    <meta name="color-scheme" content="dark" />
+
+    <link rel="canonical" href="https://dotsafari.oussamafnh.com/" />
+    <link rel="icon" type="image/png" sizes="256x256" href="/favicon.png" />
+    <link rel="apple-touch-icon" href="/favicon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <link rel="sitemap" type="application/xml" href="/sitemap.xml" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Dot Safari" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:url" content="https://dotsafari.oussamafnh.com/" />
+    <meta property="og:title" content="Dot Safari | Explore the world one dot at a time" />
+    <meta
+      property="og:description"
+      content="Spin a 3D globe made of dots and click any orange one to land in a city."
+    />
+    <meta property="og:image" content="https://dotsafari.oussamafnh.com/og-image.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="A dotted 3D globe with the words Pick a dot. Land somewhere." />
+
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Dot Safari | Explore the world one dot at a time" />
+    <meta
+      name="twitter:description"
+      content="Spin a 3D globe made of dots and click any orange one to land in a city."
+    />
+    <meta name="twitter:image" content="https://dotsafari.oussamafnh.com/og-image.png" />
+    <meta name="twitter:image:alt" content="A dotted 3D globe with the words Pick a dot. Land somewhere." />
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebSite",
+            "@id": "https://dotsafari.oussamafnh.com/#website",
+            "url": "https://dotsafari.oussamafnh.com/",
+            "name": "Dot Safari",
+            "description": "An interactive 3D globe made of dots. Click a dot to land in a city.",
+            "inLanguage": "en",
+            "alternateName": ["DotSafari"],
+            "publisher": { "@id": "https://dotsafari.oussamafnh.com/#author" }
+          },
+          {
+            "@type": "WebApplication",
+            "@id": "https://dotsafari.oussamafnh.com/#app",
+            "name": "Dot Safari",
+            "url": "https://dotsafari.oussamafnh.com/",
+            "applicationCategory": "EducationalApplication",
+            "operatingSystem": "Any",
+            "browserRequirements": "Requires a browser with WebGL support",
+            "isAccessibleForFree": true,
+            "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+            "image": "https://dotsafari.oussamafnh.com/og-image.png",
+            "author": { "@id": "https://dotsafari.oussamafnh.com/#author" }
+          },
+          {
+            "@type": "Person",
+            "@id": "https://dotsafari.oussamafnh.com/#author",
+            "url": "https://oussamafnh.com",
+            "jobTitle": "Software engineer"
+          }
+        ]
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>
+    <noscript>
+      <main style="padding: 120px 6vw; font-family: system-ui, sans-serif; color: #fff9ed; background: #000">
+        <h1>Dot Safari</h1>
+        <p>
+          Dot Safari is an interactive 3D globe made of dots. Click an orange dot to land in a city and read about it.
+          It needs JavaScript to run.
+        </p>
+        <p><a href="/about" style="color: #fd9813">About Dot Safari</a></p>
+      </main>
+    </noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

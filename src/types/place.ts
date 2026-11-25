@@ -3,11 +3,6 @@ export type PlaceLink = {
   url: string;
 };
 
-export type PlaceImage = {
-  url: string;
-  source?: string;
-};
-
 export type Place = {
   id: string;
   name: string;
@@ -15,7 +10,6 @@ export type Place = {
   country: string;
   lat: number;
   lon: number;
-  images: PlaceImage[];
   links: PlaceLink[];
   description: string;
   tags: string[];

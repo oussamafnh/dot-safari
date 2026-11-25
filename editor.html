@@ -208,15 +208,6 @@
         min-width: 0;
       }
 
-      .thumb {
-        flex: none;
-        width: 44px;
-        height: 84px;
-        border-radius: 8px;
-        border: 1px solid var(--border);
-        background: var(--field) center / cover no-repeat;
-      }
-
       button {
         padding: 10px 16px;
         border: 1px solid var(--border);
@@ -441,14 +432,6 @@
                 <label for="f-country">Country</label>
                 <input id="f-country" type="text" placeholder="Morocco" autocomplete="off" />
               </div>
-            </div>
-
-            <span class="label">Images</span>
-            <div id="images"></div>
-            <div class="tools">
-              <button type="button" id="add-image">Add image URL</button>
-              <button type="button" id="upload-image">Upload files</button>
-              <input id="file-input" type="file" accept="image/*" multiple />
             </div>
 
             <span class="label">Links</span>
@@ -723,41 +706,6 @@
           });
       };
 
-      const cssUrl = (u) => (u ? `url("${u.replace(/"/g, '%22')}")` : '');
-
-      const renderImages = () => {
-        const box = $('images');
-        box.replaceChildren();
-        draft.images.forEach((img, i) => {
-          const thumb = el('div', { class: 'thumb' });
-          thumb.style.backgroundImage = cssUrl(img.url);
-          const url = el('input', { type: 'text', value: img.url, placeholder: 'Image URL (https://… or /places/photo.jpg)' });
-          const source = el('input', { type: 'text', value: img.source, placeholder: 'Source, e.g. Unsplash, Wikimedia, photographer name' });
-          url.addEventListener('input', () => {
-            img.url = url.value;
-            thumb.style.backgroundImage = cssUrl(url.value);
-          });
-          source.addEventListener('input', () => (img.source = source.value));
-          box.append(
-            el(
-              'div',
-              { class: 'row' },
-              thumb,
-              el('div', { class: 'stack' }, url, source),
-              el('button', {
-                type: 'button',
-                class: 'icon',
-                textContent: '×',
-                onclick: () => {
-                  draft.images.splice(i, 1);
-                  renderImages();
-                },
-              }),
-            ),
-          );
-        });
-      };
-
       const renderLinks = () => {
         const box = $('links');
         box.replaceChildren();
@@ -830,8 +778,7 @@
         const { lat, lon } = toLatLon(i);
         draft = existing
           ? JSON.parse(JSON.stringify(existing))
-          : { id: '', name: '', kind: 'city', country: '', lat, lon, images: [], links: [], description: '', tags: [] };
-        draft.images = draft.images.map((im) => (typeof im === 'string' ? { url: im, source: '' } : { url: im.url || '', source: im.source || '' }));
+          : { id: '', name: '', kind: 'city', country: '', lat, lon, links: [], description: '', tags: [] };
         $('f-name').value = draft.name;
         $('f-kind').value = draft.kind;
         $('f-country').value = draft.country;
@@ -839,7 +786,6 @@
         $('f-tags').value = '';
         $('coords').textContent = `Dot at ${lat}, ${lon}${existing ? ' (saved)' : ' (new)'}`;
         $('delete').hidden = !existing;
-        renderImages();
         renderLinks();
         renderChips();
         showForm(true);
@@ -905,9 +851,6 @@
         const place = {
           ...draft,
           id: draft.id || crypto.randomUUID().slice(0, 8),
-          images: draft.images
-            .filter((im) => im.url.trim())
-            .map((im) => (im.source.trim() ? { url: im.url.trim(), source: im.source.trim() } : { url: im.url.trim() })),
           links: draft.links.filter((l) => l.url.trim()).map((l) => ({ label: l.label.trim() || l.url.trim(), url: l.url.trim() })),
         };
         const ok = await commit((list) => {
@@ -927,28 +870,9 @@
 
       $('close').addEventListener('click', closeForm);
       $('search').addEventListener('input', renderList);
-      $('add-image').addEventListener('click', () => {
-        draft.images.push({ url: '', source: '' });
-        renderImages();
-      });
       $('add-link').addEventListener('click', () => {
         draft.links.push({ label: '', url: '' });
         renderLinks();
-      });
-      $('upload-image').addEventListener('click', () => $('file-input').click());
-      $('file-input').addEventListener('change', async (e) => {
-        for (const file of e.target.files) {
-          try {
-            const res = await fetch(`/__upload?name=${encodeURIComponent(file.name)}`, { method: 'POST', body: file });
-            const json = await res.json();
-            if (!res.ok) throw new Error(json.error);
-            draft.images.push({ url: json.path, source: '' });
-          } catch {
-            toast(`Upload failed for ${file.name}`, true);
-          }
-        }
-        e.target.value = '';
-        renderImages();
       });
       $('f-tags').addEventListener('keydown', (e) => {
         if (e.key === 'Enter' || e.key === ',') {

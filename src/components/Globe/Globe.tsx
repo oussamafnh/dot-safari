@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import type { MotionValue } from 'framer-motion';
 import {
   AdditiveBlending,
   BackSide,
@@ -25,7 +26,11 @@ import './Globe.css';
 
 type Props = {
   autoRotate: boolean;
+  space: boolean;
+  dotOpacity: MotionValue<number>;
+  focus: Place | null;
   onSelect: (place: Place) => void;
+  onBlank: () => void;
 };
 
 const START_LON = 10;
@@ -34,6 +39,9 @@ const SPEED = 0.0016;
 const INTRO_SPIN = 0.09;
 const INTRO_DECAY = 0.975;
 const INTRO_TOTAL = INTRO_SPIN / (1 - INTRO_DECAY);
+const SPACE_TINT = new Color('#79b0ff');
+const SPACE_GLOW = new Color('#3f7dff');
+const SPACE_GLASS = new Color('#a9ccff');
 const CAM_Z = 4;
 const CANVAS_RATIO = 1.12;
 const FOV = (2 * Math.atan(Math.tan(Math.asin(1 / CAM_Z)) * CANVAS_RATIO) * 180) / Math.PI;
@@ -52,12 +60,20 @@ function circleTexture() {
   return new CanvasTexture(c);
 }
 
-export default function Globe({ autoRotate, onSelect }: Props) {
+export default function Globe({ autoRotate, space, dotOpacity, focus, onSelect, onBlank }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const onSelectRef = useRef(onSelect);
+  const onBlankRef = useRef(onBlank);
   const autoRef = useRef(autoRotate);
   onSelectRef.current = onSelect;
+  onBlankRef.current = onBlank;
+  const dotOpacityRef = useRef(dotOpacity);
+  const spaceRef = useRef(space);
+  const focusRef = useRef(focus);
   autoRef.current = autoRotate;
+  spaceRef.current = space;
+  dotOpacityRef.current = dotOpacity;
+  focusRef.current = focus;
 
   useEffect(() => {
     const el = host.current!;
@@ -94,7 +110,7 @@ export default function Globe({ autoRotate, onSelect }: Props) {
         transparent: true,
         blending: AdditiveBlending,
         depthWrite: false,
-        uniforms: { uColor: { value: accent2 } },
+        uniforms: { uColor: { value: accent2.clone() } },
         vertexShader: `
           varying vec3 vN;
           void main() {
@@ -112,9 +128,54 @@ export default function Globe({ autoRotate, onSelect }: Props) {
     );
     scene.add(atmosphere);
 
+    const glass = new Mesh(
+      new SphereGeometry(1.014, 96, 96),
+      new ShaderMaterial({
+        transparent: true,
+        blending: AdditiveBlending,
+        depthWrite: false,
+        uniforms: { uColor: { value: accent.clone() }, uTime: { value: 0 } },
+        vertexShader: `
+          varying vec3 vN;
+          varying vec3 vP;
+          void main() {
+            vN = normalize(normalMatrix * normal);
+            vec4 mv = modelViewMatrix * vec4(position, 1.0);
+            vP = mv.xyz;
+            gl_Position = projectionMatrix * mv;
+          }`,
+        fragmentShader: `
+          uniform vec3 uColor;
+          uniform float uTime;
+          varying vec3 vN;
+          varying vec3 vP;
+          void main() {
+            vec3 n = normalize(vN);
+            vec3 v = normalize(-vP);
+            float f = 1.0 - clamp(dot(n, v), 0.0, 1.0);
+            f *= 1.0 + 0.1 * sin(uTime * 0.9 + n.x * 7.0 + n.y * 5.0);
+            vec3 rim = vec3(pow(f, 2.6), pow(f, 3.1), pow(f, 3.7));
+            float edge = smoothstep(0.78, 1.0, f);
+            vec3 l1 = normalize(vec3(-0.55, 0.65, 0.65));
+            vec3 l2 = normalize(vec3(0.6, -0.5, 0.55));
+            float lip = smoothstep(0.45, 0.85, f);
+            float s1 = pow(max(dot(reflect(-l1, n), v), 0.0), 90.0) * lip;
+            float s2 = pow(max(dot(reflect(-l2, n), v), 0.0), 120.0) * lip;
+            vec3 col = uColor * (rim * 0.26 + edge * 0.16 + s1 * 0.5 + s2 * 0.2);
+            
+            gl_FragColor = vec4(col, 1.0);
+          }`,
+      }),
+    );
+    scene.add(glass);
+
     const texture = circleTexture();
+    const whiteTint = new Color('#ffffff');
+    const warmGlow = accent2.clone();
     let dots: Points | null = null;
     let markers: Points | null = null;
+    let picked: Points | null = null;
+    let halo: Points | null = null;
     const markerPlaces: Place[] = [];
     const markerPositions: Vector3[] = [];
 
@@ -160,10 +221,30 @@ export default function Globe({ autoRotate, onSelect }: Props) {
         mGeo.setAttribute('position', new BufferAttribute(new Float32Array(flat), 3));
         markers = new Points(
           mGeo,
-          new PointsMaterial({ size: 0.05, map: texture, color: accent2, alphaTest: 0.5, transparent: true }),
+          new PointsMaterial({ size: 0.034, map: texture, color: accent2, alphaTest: 0.5, transparent: true }),
         );
         markers.scale.setScalar(1.004);
         spin.add(markers);
+
+        const sGeo = new BufferGeometry();
+        sGeo.setAttribute('position', new BufferAttribute(new Float32Array(3), 3));
+        picked = new Points(
+          sGeo,
+          new PointsMaterial({ size: 0.058, map: texture, color: accent2, alphaTest: 0.5, transparent: true }),
+        );
+        picked.scale.setScalar(1.004);
+        picked.visible = false;
+        picked.frustumCulled = false;
+        spin.add(picked);
+
+        halo = new Points(
+          sGeo,
+          new PointsMaterial({ size: 0.1, map: texture, color: accent2, opacity: 0.35, depthWrite: false, transparent: true }),
+        );
+        halo.scale.setScalar(1.004);
+        halo.visible = false;
+        halo.frustumCulled = false;
+        spin.add(halo);
       }
     });
 
@@ -207,7 +288,9 @@ export default function Globe({ autoRotate, onSelect }: Props) {
     let startY = 0;
     let velocity = 0;
 
+    let target = null as { y: number; x: number } | null;
     const down = (e: PointerEvent) => {
+      target = null;
       dragging = true;
       lastX = startX = e.clientX;
       lastY = startY = e.clientY;
@@ -232,6 +315,7 @@ export default function Globe({ autoRotate, onSelect }: Props) {
       if (Math.hypot(e.clientX - startX, e.clientY - startY) >= 5) return;
       const place = pickPlace(e.clientX, e.clientY);
       if (place) onSelectRef.current(place);
+      else onBlankRef.current();
     };
     el.style.cursor = 'grab';
     el.addEventListener('pointerdown', down);
@@ -239,19 +323,73 @@ export default function Globe({ autoRotate, onSelect }: Props) {
     el.addEventListener('pointerup', up);
     el.addEventListener('pointercancel', up);
 
+    let focused: Place | null = null;
     let intro = INTRO_SPIN;
     let last = performance.now();
     const loop = (now: number) => {
       raf = requestAnimationFrame(loop);
       const dt = Math.min(50, now - last) / 16.667;
       last = now;
+      const wanted = focusRef.current;
+      if (wanted?.id !== focused?.id) {
+        if (wanted) {
+          const at = markerPlaces.findIndex((m) => m.id === wanted.id);
+          if (picked && halo && at >= 0) {
+            focused = wanted;
+            const lo = (wanted.lon * Math.PI) / 180;
+            const la = (wanted.lat * Math.PI) / 180;
+            const turns = Math.round((spin.rotation.y + lo) / (Math.PI * 2));
+            const attr = picked.geometry.getAttribute('position') as BufferAttribute;
+            attr.set([markerPositions[at].x / 1.004, markerPositions[at].y / 1.004, markerPositions[at].z / 1.004]);
+            attr.needsUpdate = true;
+            picked.visible = true;
+            halo.visible = true;
+            target = { y: -lo + turns * Math.PI * 2, x: Math.max(-0.9, Math.min(0.9, la)) };
+            velocity = 0;
+          }
+        } else {
+          focused = null;
+          target = null;
+          if (picked) picked.visible = false;
+          if (halo) halo.visible = false;
+        }
+      }
+      if (halo?.visible) {
+        const pulse = (now % 1600) / 1600;
+        const hm = halo.material as PointsMaterial;
+        hm.size = 0.07 + pulse * 0.1;
+        hm.opacity = 0.45 * (1 - pulse);
+      }
+      if (markers) {
+        const mat = markers.material as PointsMaterial;
+        mat.opacity += ((focusRef.current ? 0 : dotOpacityRef.current.get()) - mat.opacity) * Math.min(1, 0.1 * dt);
+        mat.alphaTest = mat.opacity > 0.98 ? 0.5 : 0.02;
+        markers.visible = mat.opacity > 0.02;
+      }
+      if (target && !dragging) {
+        spin.rotation.y += (target.y - spin.rotation.y) * Math.min(1, 0.1 * dt);
+        tilt.rotation.x += (target.x - tilt.rotation.x) * Math.min(1, 0.1 * dt);
+        velocity = 0;
+      }
+      if (dots) {
+        const tint = spaceRef.current ? SPACE_TINT : whiteTint;
+        const dm = dots.material as PointsMaterial;
+        dm.color.lerp(tint, Math.min(1, 0.06 * dt));
+        dm.opacity = dotOpacityRef.current.get();
+        dm.alphaTest = dm.opacity > 0.98 ? 0.5 : 0.02;
+        const glow = (atmosphere.material as ShaderMaterial).uniforms.uColor.value as Color;
+        glow.lerp(spaceRef.current ? SPACE_GLOW : warmGlow, Math.min(1, 0.06 * dt));
+      }
+      const glassMat = glass.material as ShaderMaterial;
+      glassMat.uniforms.uTime.value = now * 0.001;
+      (glassMat.uniforms.uColor.value as Color).lerp(spaceRef.current ? SPACE_GLASS : accent, Math.min(1, 0.06 * dt));
       if (intro > 0.0005) {
         spin.rotation.y += intro * dt;
         intro *= Math.pow(INTRO_DECAY, dt);
       }
       if (!dragging) {
         velocity *= 0.95;
-        spin.rotation.y += velocity + (autoRef.current ? SPEED * dt : 0);
+        spin.rotation.y += velocity + (autoRef.current && !target ? SPEED * dt : 0);
       }
       renderer.render(scene, camera);
     };
@@ -265,12 +403,14 @@ export default function Globe({ autoRotate, onSelect }: Props) {
       el.removeEventListener('pointermove', move);
       el.removeEventListener('pointerup', up);
       el.removeEventListener('pointercancel', up);
-      [dots, markers].forEach((p) => {
+      [dots, markers, picked, halo].forEach((p) => {
         p?.geometry.dispose();
         (p?.material as PointsMaterial | undefined)?.dispose();
       });
       core.geometry.dispose();
       (core.material as MeshBasicMaterial).dispose();
+      glass.geometry.dispose();
+      (glass.material as ShaderMaterial).dispose();
       atmosphere.geometry.dispose();
       (atmosphere.material as ShaderMaterial).dispose();
       texture.dispose();

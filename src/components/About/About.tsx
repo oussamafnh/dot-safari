@@ -31,8 +31,7 @@ export default function About() {
           I keep adding new places, one dot at a time.
         </motion.p>
         <motion.p variants={item} custom={4} initial="hidden" animate="show">
-          The images and the place details were collected with the help of Claude AI. I confirmed every image and read
-          every word before it went on the site.
+          The place details were collected with the help of Claude AI. I read every word before it went on the site.
         </motion.p>
         <motion.p variants={item} custom={5} initial="hidden" animate="show">
           If you want to know who is behind it, this is my portfolio:{' '}

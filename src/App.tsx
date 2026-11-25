@@ -1,27 +1,33 @@
-import { useState } from 'react';
 import About from './components/About/About';
 import Hero from './components/Hero/Hero';
 import Navbar from './components/Navbar/Navbar';
-import PlaceModal from './components/PlaceModal/PlaceModal';
 import { useRoute } from './lib/router';
-import type { Place } from './types/place';
+import { useSeo } from './lib/seo';
 
 export default function App() {
   const path = useRoute();
-  const [place, setPlace] = useState<Place | null>(null);
   const onAbout = path.replace(/\/$/, '') === '/about';
+
+  useSeo(
+    onAbout
+      ? {
+          title: 'About Dot Safari | A globe for people who love geography',
+          description:
+            'Dot Safari is a personal project by a software engineer who loves geography and exploring. Learn why it exists and who is behind it.',
+          path: '/about',
+        }
+      : {
+          title: 'Dot Safari | Explore the world one dot at a time',
+          description:
+            'Spin a 3D globe made of dots and click any orange one to land in a city. Dot Safari is a geography explorer with hundreds of cities and more added all the time.',
+          path: '/',
+        },
+  );
 
   return (
     <>
       <Navbar />
-      {onAbout ? (
-        <About />
-      ) : (
-        <>
-          <Hero onSelect={setPlace} />
-          <PlaceModal place={place} onClose={() => setPlace(null)} />
-        </>
-      )}
+      {onAbout ? <About /> : <Hero />}
     </>
   );
 }
